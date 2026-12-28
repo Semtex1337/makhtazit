@@ -320,7 +320,7 @@ function finish(how) {
   $('#stars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < s.stars ? 'y' : ''}"><path d="M12 1.6l3.2 6.9 7.5.9-5.600 5.100 1.500 7.400L12 18.200l-6.600 3.700 1.500-7.400L1.300 9.400l7.500-.9z"/></svg>`).join('');
   const m = Math.floor(s.time / 60), c = Math.floor(s.time % 60);
   e.querySelector('.stats').innerHTML = [[Math.round(s.trust), 'אמון'], [`${s.round}/${K.rounds.length}`, 'סיבוב'], [`${s.evOk}/${s.evAll}`, 'אירועים'], [`${m}:${String(c).padStart(2, '0')}`, 'זמן']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
-  $('#had').innerHTML = chips(); paint($('#had'));
+  $('#had').innerHTML = chips(); paint($('#had')); pts = s.pts; $('#pts').innerHTML = `<b>${num(pts)}</b> נקודות` + (DB ? '. לטבלת השיאים' : ''); $('#pts').disabled = !DB;
   if (won) [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .3, 'triangle', .2), i * 130)); else beep(300, 1, 'sawtooth', .12, 70);
   setTimeout(() => { if (s.phase === how) { mode = 'end'; e.classList.remove('hide'); $('#deck').classList.add('hide'); } }, won ? 3600 : 1500);
 }
@@ -383,7 +383,7 @@ J.addEventListener('pointermove', e => { if (e.pointerId !== jid) return; lesson
 for (const el of [cv, J]) for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { if (e.pointerId === driveId) driveId = null; if (e.pointerId === jid) { jid = null; spray = false; } });
 addEventListener('keydown', e => { keys[e.code] = 1; if (mode !== 'play' || paused) return; if (!e.repeat && (DIR[e.code] || e.code === 'Space')) lesson.act(DIR[e.code] ? 'road' : 'pad'); const n = +e.key; if (s.phase === 'clear') { if (n >= 1 && n <= 3 && !$('#pick').classList.contains('hide')) choose(s.offer[n - 1]); return; } if (n >= 1 && n <= 5) pick(CARDS[n - 1][0]); if (e.code === 'Escape') drop(); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { keys = {}; driveId = null; });
-const rest = () => { paused = document.hidden || $('#set').open; mix(); }; // also silences the crowd and the siren
+const rest = () => { paused = document.hidden || !!document.querySelector('dialog[open]'); mix(); }; // also silences the crowd and the siren
 document.addEventListener('visibilitychange', rest);
 
 // ---------- settings, kept between visits. Until the player picks a side, each visit shows one at random
@@ -396,7 +396,38 @@ $('#buzz').checked = opt.buzz && !!navigator.vibrate; $('#buzz').disabled = !nav
 $('#joyl').checked = hands.toggle('joyl', !!opt.joyl); $('#joyl').onchange = e => { hands.toggle('joyl', e.target.checked); setOpt({ joyl: e.target.checked }); };
 box.querySelectorAll('[name=side]').forEach(r => r.onchange = () => { Art.side = r.value; setOpt({ side: r.value }); paint0(); draw(); });
 document.querySelectorAll('.gear').forEach(b => b.onclick = () => { drop(); driveId = to = null; box.querySelector(`[value=${Art.side}]`).checked = true; box.showModal(); rest(); });
-$('#setok').onclick = () => box.close(); box.onclose = () => rest(); box.onclick = e => { if (e.target === box) { const r = box.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close(); } };
+for (const d of document.querySelectorAll('dialog')) { d.onclose = rest; d.lastElementChild.onclick = () => d.close(); d.onclick = e => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } }; }
+
+// ---------- high scores: Firestore over plain REST, no SDK. One row per name, like an arcade machine, and firestore.rules only lets a row go up
+// ponytail: the browser reports its own score. App Check stops plain scripts, not someone patient with this page's console. If it happens: replay the night on a server
+const DB = { id: 'makhtazit', app: '1:1050303156863:web:df81c035951eed3f26e54a', key: 'AIzaSyAetBF3x5Zi5xMgnXHTiC1rgeSX3ffpRVg', site: '6LelIFMuAAAAAJ3euNwRPh1rvUDNnvT-vlBu7ALb' }; // Firebase project, web app, web API key, reCAPTCHA Enterprise key: all public by design. null: points and no table
+const board = $('#board'), num = n => n.toLocaleString('he'), note = t => $('#note').textContent = t; let pts = 0, asked = 0; // pts: last night's points, until they are on the table
+const send = async (url, method, body, head) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...head }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(8000) }); if (!r.ok) throw r.status; return r.json(); };
+let pass, till = 0; // App Check: Google vouches that this is a browser on our site. Nothing of it loads before the table opens, and one pass lasts about an hour
+const check = () => { if (pass && Date.now() < till) return pass; till = Infinity; return pass = Promise.race([vouch(), new Promise((_, no) => setTimeout(no, 12000))]).catch(() => { pass = null; throw 'check'; }); };
+async function vouch() {
+  if (!self.grecaptcha) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'https://www.google.com/recaptcha/enterprise.js?render=' + DB.site, onload: ok, onerror: no })));
+  await new Promise(ok => grecaptcha.enterprise.ready(ok)); const recaptchaEnterpriseToken = await grecaptcha.enterprise.execute(DB.site, { action: 'board' });
+  const r = await send(`https://firebaseappcheck.googleapis.com/v1/projects/${DB.id}/apps/${DB.app}:exchangeRecaptchaEnterpriseToken?key=${DB.key}`, 'POST', { recaptchaEnterpriseToken }); till = Date.now() + parseInt(r.ttl) * 1000 - 60000; return r.token;
+}
+const ask = async (path, method, body) => send(`https://firestore.googleapis.com/v1/projects/${DB.id}/databases/(default)/documents${path}`, method, body, { 'X-Firebase-AppCheck': await check() });
+const sorry = (e, t) => e === 'check' && navigator.onLine ? 'גוגל לא השתכנעה שאתם בני אדם. אם יש לכם חוסם פרסומות, כבו אותו ונסו שוב' : t;
+async function rows() {
+  const me = ++asked; note('רגע, סופרים...');
+  try {
+    const got = await ask(':runQuery', 'POST', { structuredQuery: { from: [{ collectionId: 'scores' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 10 } }); if (me !== asked) return;
+    const list = got.filter(r => r.document).map(({ document: d }) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'), n = decodeURIComponent(d.name.split('/').pop()); a.textContent = n; b.textContent = num(+d.fields.score.integerValue); li.append(a, b); li.classList.toggle('me', n === opt.name); return li; });
+    $('#rows').replaceChildren(...list); note(list.length ? '' : 'עוד אין פה אף אחד. הזדמנות.');
+  } catch (e) { if (me === asked) note(sorry(e, 'הטבלה לא עונה כרגע. נסו שוב עוד מעט')); }
+}
+function openBoard() { $('#put').classList.toggle('hide', !pts); $('#put p').innerHTML = `עשיתם <b>${num(pts)}</b> נקודות. השם יופיע לכולם`; $('#name').value = opt.name || ''; $('#rows').replaceChildren(); board.showModal(); rest(); rows(); }
+$('#top').onclick = $('#pts').onclick = () => { if (DB) openBoard(); }; $('#top').classList.toggle('hide', !DB);
+$('#put').onsubmit = async e => {
+  e.preventDefault(); const go = $('#put button'), n = $('#name').value.trim().replace(/ +/g, ' '); if (go.disabled) return; go.disabled = true;
+  try { await ask('/scores/' + encodeURIComponent(n), 'PATCH', { fields: { score: { integerValue: pts } } }); pts = 0; setOpt({ name: n }); $('#put').classList.add('hide'); rows(); }
+  catch (e) { asked++; note(e === 403 ? `השם ${n} כבר בטבלה, עם ניקוד לפחות כזה. שברו אותו או בחרו שם אחר` : sorry(e, 'לא הצלחנו לרשום אתכם. נסו שוב עוד מעט')); }
+  go.disabled = false;
+};
 function begin() { audio(); if (AC) AC.resume(); s = Sim.create(Date.now() & 0xffff, lesson.begin()); mode = 'play'; hud.c = hud.q = hud.n = undefined; hud.t = -9; parts = []; pops = []; cars = []; told = {}; to = driveId = jid = null; spray = false; aim = { x: 240, y: 300 }; wet = []; for (const q of ['#start', '#end', '#pick']) $(q).classList.add('hide'); $('#hud').classList.remove('hide'); $('#deck').classList.remove('hide'); resize(); }
 $('#go').onclick = $('#again').onclick = begin; $('#redo').onclick = () => { lesson.reset(); begin(); };
 

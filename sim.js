@@ -7,6 +7,7 @@ const K = { // every tuning number lives here
   hot: .45, violent: .8, agRange: 78, fireRange: 82,
   rounds: [{ n: [1, 1] }, { n: [2, 3] }, { n: [4, 4] }, { n: [5, 5], crowd: 12 }, { n: [6, 6], crowd: 18 }], gap: 24, // instigators per wave inside each round
   fw: { every: 6.5, fly: 1.35, r: 38, jam: .9, leak: 10, net: 5, max: 3 }, heal: 15, gain: 30, third: 12, ok: 6, miss: 10, scar: .3, // scar: trust lost per point of the round's worst chaos
+  pts: { caught: 100, ev: 500, trust: 20, sec: 5, par: 600 }, // points: per instigator and per event, and for a full night also per point of trust and per second under par
   cd: { horse: 17, stun: 14, pa: 12 }, stunR: 84, stunMin: 30, paR: 98,
 };
 const SPOTS = [[130, 150], [250, 110], [355, 185], [165, 300], [330, 330], [215, 430]];
@@ -161,6 +162,7 @@ function step(s, dt, inp) {
 }
 function end(s, how) {
   s.phase = how; s.endT = 0; s.time = s.t; s.truck.jet = null;
+  const P = K.pts; s.pts = s.caught * P.caught + s.evOk * P.ev + (how === 'won' ? Math.round(s.trust) * P.trust + Math.max(0, Math.floor(P.par - s.t)) * P.sec : 0);
   s.stars = how !== 'won' ? 0 : 1 + (s.trust >= 60) + (s.evOk === s.evAll);
   s.ev.push({ k: 'end', how });
 }

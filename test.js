@@ -49,10 +49,12 @@ else if (!process.argv[2]) { // one process per bot, all at once
   const { spawn } = require('child_process'); let left = 0;
   for (const b in bots) { left++; spawn(process.execPath, [__filename, b], { stdio: 'inherit' }).on('exit', c => { if (c) process.exitCode = 1; if (!--left) console.log(process.exitCode ? 'FAILED' : 'ok'); }); }
 } else {
-  const b = process.argv[2], out = [];
+  const b = process.argv[2], out = [], P = S.K.pts, top = S.create(1).total * P.caught + 4 * P.ev + 100 * P.trust + P.par * P.sec;
+  assert(require('fs').readFileSync(__dirname + '/../firestore.rules', 'utf8').includes(`score <= ${top};`), `the rules must let a perfect night in: ${top}`);
   for (let seed = 1; seed <= 12; seed++) {
     const s = night(bots[b], seed, undefined, b === 'first' ? { first: true, lock: LOCK } : undefined); if (s.phase === 'won') assert(s.caught === s.total, 'a win means every instigator was caught');
-    out.push(`${s.phase}@${s.t | 0} r${s.round} t${s.trust | 0} ${s.caught}/${s.total} ${s.stars ?? ''}`);
+    assert(Number.isInteger(s.pts) && s.pts <= top && (s.phase === 'won' ? s.pts > s.total * P.caught + s.evOk * P.ev : s.pts === s.caught * P.caught + s.evOk * P.ev), `points ${s.pts}`);
+    out.push(`${s.phase}@${s.t | 0} r${s.round} t${s.trust | 0} ${s.caught}/${s.total} ${s.stars ?? ''} ${s.pts}p`);
   }
   console.log(b.padEnd(8), out.join(' | '));
   if (b === 'idle') { // water has to get there: nothing at the target right away, wet within half a second, and the same again after letting go
