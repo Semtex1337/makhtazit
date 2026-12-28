@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מכתזית</title>
+<meta name="claude:search" content="מכתזית: משחק אסטרטגיה בזמן אמת לדפדפן ולנייד: השחקן נוהג במכתזית, מתיז מים על מדורות ומוקדי בלאגן בהפגנה לילית על כביש מהיר, מציל אמבולנס, נהג וילדה, ושולח יחידות יס&quot;מ, פרשים, רימון הלם וכריזה. Crowd control RTS, water cannon, riot police, Hebrew, night highway, cartoon crowd.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&family=Karantina:wght@700&display=swap">
+<style>
+:root{--gear:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='6' stroke-width='5'/%3E%3Ccircle cx='12' cy='12' r='9.8' stroke-width='4' stroke-dasharray='3.848'/%3E%3C/svg%3E");color-scheme:dark;--sign:#0b5cb0;--plate:#ffcb1f;--dash:#241f33;--key:#3a3350;--ink:#fff;--bad:#ff5436}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#17131f;color:var(--ink);font:600 16px/1.4 Assistant,system-ui,sans-serif;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+:focus-visible{outline:3px solid var(--plate);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+#hud{position:fixed;top:calc(6px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:10px;align-items:center;background:var(--sign);border:2px solid #fff;border-radius:10px;padding:5px 10px;box-shadow:0 0 0 3px var(--sign),0 6px 18px #0008}
+.g{flex:1}.g span{display:flex;justify-content:space-between;font-size:14px;line-height:1.2}
+.bar{height:9px;border-radius:5px;background:#052f5e;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;width:0;border-radius:5px;background:#fff;transition:width .15s}
+#chaos i{background:var(--bad)}#hud .cnt{font:700 26px/1 Karantina,Assistant;text-align:center}#hud .cnt small{display:block;font:600 13px/1.1 Assistant}
+#hud button{width:44px;height:40px;background:#0a4a90;border-radius:8px;display:grid;place-items:center;flex:none}
+#deck{position:fixed;left:0;right:0;bottom:0;direction:ltr;display:grid;grid-template-columns:124px 1fr;gap:10px;align-items:center;background:var(--dash);border-top:3px solid #4b4266;padding:9px 10px calc(9px + env(safe-area-inset-bottom))}
+#joy{width:124px;height:124px;border-radius:50%;background:radial-gradient(#332c47 58%,#4b4266 60% 64%,#2b253d 66%);position:relative;touch-action:none}
+#joy i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:var(--plate);box-shadow:inset 0 -6px 0 #d79c00,0 4px 8px #0007}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;direction:rtl}
+.card{position:relative;height:62px;border-radius:10px;background:var(--key);overflow:hidden;padding:0 4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;box-shadow:inset 0 -3px 0 #2a2440}
+.card canvas{width:52px;height:42px;display:block;pointer-events:none}.card b{font-weight:600;font-size:14px;line-height:1.1;white-space:nowrap;position:relative;z-index:1}
+.card u{position:absolute;inset:0;background:#0f0c18c9;transform-origin:bottom;transform:scaleY(0)}
+.card.on{background:var(--plate);color:#241f33}.card.off{opacity:.55}
+.card s{position:absolute;bottom:0;right:0;height:4px;background:#7fe08a;width:100%}
+#tank{background:#152b45}#tank u{background:linear-gradient(#58c4ff,#1f86d6);opacity:.95}#tank b{font:700 24px/1 Karantina,Assistant;text-shadow:0 1px 3px #003}#tank small{position:relative;font-size:13px;line-height:1.1;margin-bottom:6px;text-shadow:0 1px 3px #003}#tank.low{animation:lo .8s infinite alternate}@keyframes lo{to{background:#8a2417}}
+#msg{position:fixed;left:50%;transform:translateX(-50%);width:min(94vw,440px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#say{background:#fff;color:#1d1829;border-radius:9px;padding:6px 13px;text-align:center;font-weight:800;font-size:16px;line-height:1.25;box-shadow:0 5px 16px #0009;display:none}#say.on{display:block}#msg:has(#ev.on) #say{display:none}
+#ev{display:none;width:100%;background:var(--plate);color:#1d1829;border-radius:10px;padding:6px 14px 11px;text-align:center;position:relative;overflow:hidden;box-shadow:0 5px 16px #0009;line-height:1.2}#ev.on{display:block}
+#ev b{display:block;font:700 27px/1 Karantina,Assistant}#ev span{font-weight:800;font-size:17px}#ev i{position:absolute;bottom:0;right:0;height:6px;background:#c3271d}
+.card.hint{animation:hi .5s infinite alternate}@keyframes hi{to{box-shadow:0 0 0 4px var(--plate)}}
+.sign{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,440px);background:var(--sign);border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 5px var(--sign),0 18px 50px #000b;padding:16px 20px 20px;text-align:center}
+.sign h1{font:700 clamp(68px,20vw,92px)/.8 Karantina,Assistant;margin:4px 0 10px}.sign h2{font:700 54px/.9 Karantina,Assistant;margin:2px 0 6px}
+.sign p{margin:0 0 12px;font-size:17px}.sign small{display:block;font-weight:400;font-size:13px;margin-top:12px;opacity:.9}
+#goals{list-style:none;margin:0 0 14px;padding:0;text-align:right;display:grid;gap:9px}#goals li{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:center;font-weight:400;line-height:1.3}#goals b{display:block;font-weight:800;font-size:18px}#goals canvas{width:60px;height:60px;border-radius:10px;background:#cfe0f5}
+#redo,#skip{background:none;text-decoration:underline;font-size:15px;padding:8px;margin-top:4px}
+#tip{position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,410px);background:var(--sign);border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 4px var(--sign),0 14px 40px #000b;padding:10px 16px 8px;text-align:center;z-index:3;line-height:1.3}#tip b{display:block;font:700 40px/1 Karantina,Assistant;color:var(--plate)}#tip span{display:block;font-size:18px;margin-top:2px}#tip #ok{display:block;width:100%;background:var(--plate);color:#1d1829;font:700 28px/1 Karantina,Assistant;padding:9px;border-radius:9px;margin-top:9px}#tip.bump{animation:bump .3s}@keyframes bump{30%{margin-left:-9px}70%{margin-left:9px}}
+#hand{position:fixed;left:0;top:0;z-index:4;pointer-events:none;filter:drop-shadow(0 4px 5px #0009)}#hand svg{display:block;margin:-6px 0 0 -20px}
+#hud>*,.card,#joy{transition:opacity .2s}body.frz #hud>*:not(.lit),body.frz .card:not(.lit),body.frz #joy:not(.lit){opacity:.22}body.frz #msg{display:none}body.frz .lit{box-shadow:0 0 0 4px var(--plate)}
+.card.lock canvas,.card.lock s{visibility:hidden}.card.lock b{font-size:0}.card.lock{background:none;box-shadow:inset 0 0 0 2px #3a3350}.card.lock::after{content:attr(data-l);font-size:14px;line-height:1.1;color:#a79fc4;position:absolute;top:50%;transform:translateY(-50%)}
+.card.new::before{content:"חדש";position:absolute;top:3px;right:3px;z-index:2;background:var(--plate);color:#1d1829;font-weight:800;font-size:12px;line-height:1;border-radius:5px;padding:3px 5px}
+#chaos.up{animation:up .45s infinite alternate}@keyframes up{to{background:#8a2417;box-shadow:0 0 0 4px #8a2417;border-radius:3px}}#trust.hit{animation:hit .5s}@keyframes hit{20%{background:var(--plate);color:#1d1829;box-shadow:0 0 0 4px var(--plate);border-radius:3px}}
+.go{background:var(--plate);color:#1d1829;font:700 34px/1 Karantina,Assistant;width:100%;padding:12px;border-radius:10px;box-shadow:inset 0 -4px 0 #d79c00}
+.gear::before{content:"";display:block;width:26px;height:26px;background:#fff;-webkit-mask:var(--gear) center/contain no-repeat;mask:var(--gear) center/contain no-repeat}
+.sign>.gear{position:absolute;top:10px;left:10px;width:46px;height:46px;border-radius:10px;background:#0a4a90;display:grid;place-items:center}
+#set{margin:auto;inset:0;transform:none;height:fit-content;max-height:96vh;overflow:auto;color:#fff;touch-action:pan-y}#set::backdrop{background:#0c0916b8}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:52px;font-size:19px;text-align:right;cursor:pointer}.row small{margin:0}
+.row input{appearance:none;-webkit-appearance:none;width:58px;height:32px;margin:0;border-radius:16px;background:#052f5e;position:relative;flex:none;cursor:pointer;transition:background .15s}.row input::after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.row input:checked{background:var(--plate)}.row input:checked::after{transform:translateX(-26px);background:#1d1829}.row input:disabled{opacity:.45}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:8px 0 16px;border-radius:12px;background:#052f5e}.seg label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:9px;font-size:18px;cursor:pointer}.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.seg label:has(:checked){background:var(--plate);color:#1d1829;font-weight:800}.seg label:has(:focus-visible){outline:3px solid #fff}
+#set h3{font:700 28px/1 Karantina,Assistant;margin:0 0 6px}#set dl{display:grid;grid-template-columns:auto auto;justify-content:center;gap:2px 14px;margin:0 0 8px;font-size:15px}#set dt{text-align:right;font-weight:400}#set dd{margin:0;text-align:left;direction:ltr}#set p{font-size:14px;font-weight:400}
+#ups{display:grid;gap:9px}.up{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:center;text-align:right;background:#fff;color:#1d1829;border-radius:11px;padding:8px 12px;box-shadow:inset 0 -4px 0 #b9c6da;font-size:16px;line-height:1.25}.up canvas{width:60px;height:60px;border-radius:9px;background:#cfe0f5}.up b{display:block;font:700 29px/1 Karantina,Assistant}.up em{display:inline-block;font-style:normal;font-weight:800;font-size:14px;background:var(--plate);border-radius:5px;padding:0 7px;margin-top:3px}.up:active{transform:translateY(2px)}
+#heal{width:100%;margin-top:10px;padding:10px;border-radius:9px;background:#0a4a90;font-size:16px}#pick p b{color:var(--plate)}
+.own{display:flex;justify-content:center;gap:7px;margin-top:10px}.own canvas{width:38px;height:38px;border-radius:8px;background:#cfe0f5}#had{margin:0 0 12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 14px}.stats div{font-size:14px;font-weight:400}.stats b{display:block;font:700 34px/1 Karantina,Assistant}
+#stars{display:flex;justify-content:center;gap:8px}#stars svg{width:46px;fill:#083f7a}#stars svg.y{fill:var(--plate)}
+@media(max-height:640px) and (orientation:portrait){#pick h2{font-size:42px}#ev{padding:3px 12px 9px}#ev b{font-size:22px}#ev span{font-size:15px}.up{padding:5px 10px}.up canvas{width:52px;height:52px}.sign{padding:10px 16px 14px}.sign h1{font-size:60px}#goals canvas{width:50px;height:50px}#goals li{grid-template-columns:50px 1fr}#tip b{font-size:32px}#tip span{font-size:16px}.card{height:52px}.card canvas{height:32px}#joy{width:110px;height:110px}#joy i{left:29px;top:29px}#deck{grid-template-columns:110px 1fr}}
+@media(orientation:landscape){
+#hud{right:auto;left:12px;top:12px;width:210px;flex-wrap:wrap}.g{flex:1 0 100%}#hud .cnt{flex:1}
+#deck{background:none;border:0;display:block;padding:0;height:0}#joy{position:fixed;left:24px;bottom:22px}
+#cards{position:fixed;right:14px;bottom:14px;width:236px;grid-template-columns:repeat(2,1fr)}.card{height:78px}.card canvas{height:54px;width:66px}
+.sign{bottom:auto;top:50%;transform:translate(-50%,-50%);max-height:96vh;overflow:auto}#pick{width:min(94vw,780px)}#ups{grid-template-columns:repeat(3,1fr)}.up{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start}}
+@media(orientation:landscape) and (max-height:480px){#msg{width:min(400px,calc(100vw - 446px))}.sign{width:min(94vw,640px);padding:8px 18px 12px}.sign h1{font-size:54px}.card{height:58px}.card canvas{height:38px}#cards{width:200px}#hud{width:170px}#goals{gap:4px;margin-bottom:8px;grid-template-columns:repeat(3,1fr)}#goals li{grid-template-columns:44px 1fr;gap:8px;font-size:14px}#goals b{font-size:15px;line-height:1.15}#goals canvas{width:44px;height:44px}#redo{padding:4px;margin:0}#tip b{font-size:30px}#tip span{font-size:16px}#tip #ok{padding:6px;margin-top:5px}.sign p{margin-bottom:6px}.sign h2{font-size:42px}.up canvas{width:40px;height:40px}.own{margin-top:6px}.own canvas{width:28px;height:28px}#had{margin-bottom:6px}#set[open]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;column-gap:28px}#set h2,#setok{grid-column:1/-1}#cred{grid-column:2;grid-row:2/5;align-self:center}#set .seg{margin-bottom:12px}#stars svg{width:34px}.stats{margin:6px 0 8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="כביש מהיר בלילה, הפגנה, מכתזית ויחידות משטרה"></canvas>
+<div id="hud" class="hide">
+  <div class="g" id="chaos"><span>בלאגן<b></b></span><div class="bar"><i></i></div></div>
+  <div class="g" id="trust"><span>אמון<b></b></span><div class="bar"><i></i></div></div>
+  <div class="cnt"><span id="cnt">0/2</span><small>נעצרו</small></div>
+  <div class="cnt"><span id="rnd">1/5</span><small>סיבוב</small></div>
+  <button class="gear" aria-label="הגדרות"></button>
+</div>
+<div id="msg"><div id="say" role="status" aria-live="polite"></div><div id="ev" role="status"><b></b><span></span><i></i></div></div>
+<div id="tip" class="hide" role="alertdialog" aria-live="assertive"><b></b><span></span><button id="ok">סבבה, הבנתי</button><button id="skip">דלגו, נסתדר לבד</button></div>
+<div id="hand" class="hide" aria-hidden="true"><svg width="54" height="62" viewBox="0 0 54 62"><path d="M20 4c4 0 6 3 6 6v17l15 4c5 1 8 5 7 10l-3 13c-1 4-4 6-8 6H25c-4 0-7-2-9-5L5 38c-2-3-1-6 2-7 2-1 5 0 7 2V10c0-3 2-6 6-6z" fill="#fff" stroke="#17131f" stroke-width="3" stroke-linejoin="round"/></svg></div>
+<div id="deck" class="hide"><div id="joy" aria-hidden="true"><i></i></div><div id="cards"></div></div>
+<section class="sign" id="start">
+  <button class="gear" aria-label="הגדרות"></button>
+  <h1>מכתזית</h1>
+  <p>הקהל רותח. אתם המזגן.</p>
+  <ul id="goals">
+    <li><canvas data-u="g1"></canvas><span><b>כבו מדורות ועצרו מתסיסים</b>תפסתם את כולם? יאללה, סיבוב הבא</span></li>
+    <li><canvas data-u="g2"></canvas><span><b>אל תרטיבו אנשים שקטים</b>באו עם שלט, לא עם מגבת. האמון יורד</span></li>
+    <li><canvas data-u="g3"></canvas><span><b>בלאגן 100 או אמון 0</b>והלילה נגמר. גם הקריירה</span></li>
+  </ul>
+  <button class="go" id="go">יאללה, לכביש</button>
+  <button id="redo" class="hide">תסבירו לי שוב מההתחלה</button>
+  <small>דמו. הכול בדיוני, ושני הצדדים נרטבים באותה מידה. רק הפקק אמיתי.</small>
+</section>
+<section class="sign hide" id="end"><button class="gear" aria-label="הגדרות"></button><div id="stars"></div><h2></h2><p></p><div class="stats"></div><div class="own" id="had"></div><button class="go" id="again">נו, עוד לילה אחד</button></section>
+<section class="sign hide" id="pick" role="dialog" aria-label="בחירת צ׳ופר"><h2></h2><p></p><div id="ups"></div><button id="heal" data-p="heal"></button><div class="own" id="own"></div></section>
+<dialog class="sign" id="set" aria-labelledby="seth">
+  <h2 id="seth">הגדרות</h2>
+  <label class="row">סאונדים<input type="checkbox" role="switch" id="sound"></label>
+  <label class="row"><span>רטט<small id="nobuzz" class="hide">הדפדפן הזה לא תומך ברטט</small></span><input type="checkbox" role="switch" id="buzz"></label>
+  <div class="seg" role="radiogroup" aria-label="איזו הפגנה"><label><input type="radio" name="side" value="right">הפגנת ימין</label><label><input type="radio" name="side" value="left">הפגנת שמאל</label></div>
+  <div id="cred"><h3>קרדיטים</h3>
+  <dl><dt>רעיון</dt><dd>נועה קונסטנטין</dd><dt>עיצוב ופיתוח</dt><dd>יואל תמיר</dd><dt>נבנה בעזרת</dt><dd>Claude, Higgsfield</dd><dt>גופנים</dt><dd>Karantina, Assistant</dd></dl>
+  <p>אף מפגין לא נרטב בהכנת המשחק.</p></div>
+  <button class="go" id="setok">סגור</button>
+</dialog>
+<script src="sim.js"></script>
+<script src="art.js"></script>
+<script src="ftue.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
