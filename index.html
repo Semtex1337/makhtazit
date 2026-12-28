@@ -21,7 +21,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 #chaos i{background:var(--bad)}#hud .cnt{font:700 26px/1 Karantina,Assistant;text-align:center}#hud .cnt small{display:block;font:600 13px/1.1 Assistant}
 #hud button{width:44px;height:40px;background:#0a4a90;border-radius:8px;display:grid;place-items:center;flex:none}
 #deck{position:fixed;left:0;right:0;bottom:0;direction:ltr;display:grid;grid-template-columns:124px 1fr;gap:10px;align-items:center;background:var(--dash);border-top:3px solid #4b4266;padding:9px 10px calc(9px + env(safe-area-inset-bottom))}
-#joy,#keys{width:124px;height:124px}.touch #keys,body:not(.touch) #joy{display:none}body:not(.touch) #c{cursor:crosshair}
+#joy,#keys{width:124px;height:124px}.touch #keys,body:not(.touch) #joy,body:not(.touch) #stick{display:none}.touch:not(.joyl) #deck{direction:rtl}body:not(.touch) #c{cursor:crosshair}
 #keys{direction:rtl;display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-content:center;align-items:center;font-size:15px;color:#fff;border-radius:10px;padding:0 9px}#keys b{font:700 14px/1 Assistant;background:#fff;color:#1d1829;border-radius:5px;padding:6px 7px;text-align:center;box-shadow:0 3px 0 #a9a4b8}
 #joy{border-radius:50%;background:radial-gradient(#332c47 58%,#4b4266 60% 64%,#2b253d 66%);position:relative;touch-action:none}
 #joy i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:var(--plate);box-shadow:inset 0 -6px 0 #d79c00,0 4px 8px #0007}
@@ -66,9 +66,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 @media(orientation:landscape){
 #hud{right:auto;left:12px;top:12px;width:210px;flex-wrap:wrap}.g{flex:1 0 100%}#hud .cnt{flex:1}
 #deck{background:none;border:0;display:block;padding:0;height:0}#joy,#keys{position:fixed;left:24px;bottom:22px}#keys{background:var(--dash);width:140px;padding:0 12px}
-#cards{position:fixed;right:14px;bottom:14px;width:236px;grid-template-columns:repeat(2,1fr)}.card{height:78px}.card canvas{height:54px;width:66px}
+#cards{position:fixed;right:14px;bottom:14px;width:236px;grid-template-columns:repeat(2,1fr)}.touch:not(.joyl) #joy{left:auto;right:24px}.touch:not(.joyl) #cards{right:auto;left:14px}.touch:not(.joyl) #hud{left:auto;right:12px}.card{height:78px}.card canvas{height:54px;width:66px}
 .sign{bottom:auto;top:50%;transform:translate(-50%,-50%);max-height:96vh;overflow:auto}#pick{width:min(94vw,780px)}#ups{grid-template-columns:repeat(3,1fr)}.up{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start}}
-@media(orientation:landscape) and (max-height:480px){#msg{width:min(400px,calc(100vw - 446px))}.sign{width:min(94vw,640px);padding:8px 18px 12px}.sign h1{font-size:54px}.card{height:58px}.card canvas{height:38px}#cards{width:200px}#hud{width:170px}#goals{gap:4px;margin-bottom:8px;grid-template-columns:repeat(3,1fr)}#goals li{grid-template-columns:44px 1fr;gap:8px;font-size:14px}#goals b{font-size:15px;line-height:1.15}#goals canvas{width:44px;height:44px}#redo{padding:4px;margin:0}#tip b{font-size:30px}#tip span{font-size:16px}#tip #ok{padding:6px;margin-top:5px}.sign p{margin-bottom:6px}.sign h2{font-size:42px}.up canvas{width:40px;height:40px}.own{margin-top:6px}.own canvas{width:28px;height:28px}#had{margin-bottom:6px}#set[open]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;column-gap:28px}#set h2,#setok{grid-column:1/-1}#cred{grid-column:2;grid-row:2/5;align-self:center}#set .seg{margin-bottom:12px}#stars svg{width:34px}.stats{margin:6px 0 8px}}
+@media(orientation:landscape) and (max-height:480px){#msg{width:min(400px,calc(100vw - 446px))}.sign{width:min(94vw,640px);padding:8px 18px 12px}.sign h1{font-size:54px}.card{height:58px}.card canvas{height:38px}#cards{width:200px}#hud{width:170px}#goals{gap:4px;margin-bottom:8px;grid-template-columns:repeat(3,1fr)}#goals li{grid-template-columns:44px 1fr;gap:8px;font-size:14px}#goals b{font-size:15px;line-height:1.15}#goals canvas{width:44px;height:44px}#redo{padding:4px;margin:0}#tip b{font-size:30px}#tip span{font-size:16px}#tip #ok{padding:6px;margin-top:5px}.sign p{margin-bottom:6px}.sign h2{font-size:42px}.up canvas{width:40px;height:40px}.own{margin-top:6px}.own canvas{width:28px;height:28px}#had{margin-bottom:6px}#set .row{min-height:44px}#set[open]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);column-gap:28px}#set h2,#setok{grid-column:1/-1}#cred{grid-column:2;grid-row:2/6;align-self:center}#set .seg{margin-bottom:12px}#stars svg{width:34px}.stats{margin:6px 0 8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -104,6 +104,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
   <h2 id="seth">הגדרות</h2>
   <label class="row">סאונדים<input type="checkbox" role="switch" id="sound"></label>
   <label class="row"><span>רטט<small id="nobuzz" class="hide">הדפדפן הזה לא תומך ברטט</small></span><input type="checkbox" role="switch" id="buzz"></label>
+  <label class="row" id="stick">ג׳ויסטיק בצד שמאל<input type="checkbox" role="switch" id="joyl"></label>
   <div class="seg" role="radiogroup" aria-label="איזו הפגנה"><label><input type="radio" name="side" value="right">הפגנת ימין</label><label><input type="radio" name="side" value="left">הפגנת שמאל</label></div>
   <div id="cred"><h3>קרדיטים</h3>
   <dl><dt>רעיון</dt><dd>נועה קונסטנטין</dd><dt>עיצוב ופיתוח</dt><dd>יואל תמיר</dd><dt>נבנה בעזרת</dt><dd>Claude, Higgsfield</dd><dt>גופנים</dt><dd>Karantina, Assistant</dd></dl>

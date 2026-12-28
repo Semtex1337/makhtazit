@@ -3,7 +3,7 @@
 (function (root) {
 const W = 480, H = 740, L = 66, R = 414;
 const K = { // every tuning number lives here
-  jetR: 30, drain: 6, refill: 55, guard: 6, strip: [540, 612], reach: [45, 455], snap: 46, // reach: how far up and down the road water can land
+  jetR: 30, jetV: 1200, drain: 6, refill: 55, guard: 6, strip: [540, 612], reach: [45, 455], snap: 46, // reach: how far up and down the road water can land
   hot: .45, violent: .8, agRange: 78, fireRange: 82,
   rounds: [{ n: [1, 1] }, { n: [2, 3] }, { n: [4, 4] }, { n: [5, 5], crowd: 12 }, { n: [6, 6], crowd: 18 }], gap: 24, // instigators per wave inside each round
   fw: { every: 6.5, fly: 1.35, r: 38, jam: .9, leak: 10, net: 5, max: 3 }, heal: 15, gain: 30, third: 12, ok: 6, miss: 10, scar: .3, // scar: trust lost per point of the round's worst chaos
@@ -36,7 +36,7 @@ const sum = a => a.reduce((x, y) => x + y, 0);
 function round(s) {
   const n = K.rounds[s.round++].n;
   Object.assign(s, { phase: 'play', offer: null, chaos: 0, peak: 0, water: 100, wave: 0, got: 0, need: sum(n), people: [], fires: [], zones: [], shots: [], pud: [], amb: null, away: null, event: null, evDone: s.round === 1, horses: null, pa: null, cd: { horse: 0, stun: 0, pa: 0 } });
-  s.truck = { x: 240, y: 590, tx: 240, ty: 590, vx: 0, vy: 0, a: -Math.PI / 2, jet: null, jam: 0, net: 0, hop: [] };
+  s.truck = { x: 240, y: 590, tx: 240, ty: 590, vx: 0, vy: 0, a: -Math.PI / 2, jet: null, fly: 0, jam: 0, net: 0, hop: [] };
   s.squads = BASE.slice(0, s.up.third ? 3 : 2).map(([x, y], i) => ({ i, x, y, tx: x, ty: y, a: -Math.PI / 2, m: 100, out: 0, cops: Array.from({ length: 6 }, (_, j) => ({ x: x + (j - 2.5) * 14, y, mv: 0 })) }));
   for (const [x, y] of SPOTS) for (let i = 0; i < (s.first && s.round === 1 ? 13 : 20); i++) crowd(s, x, y);
   s.hold = s.first && s.round === 1; if (s.hold) { s.water = 40; s.fires.push({ id: s.id++, x: 312, y: 340, hp: 100, t: 0 }); s.ev.push({ k: 'start', n: 0 }); } else wave(s); // guided: one fire and no instigators until hold is lifted
@@ -183,7 +183,7 @@ function drive(s, dt, to) {
   for (const f of solids(s)) { const fx = f.x - t.x, fy = f.y - t.y, fd = Math.hypot(fx, fy) || 1, v = (t.vx * fx + t.vy * fy) / fd; if (fd < 46 && v > 0) { t.vx -= fx / fd * v; t.vy -= fy / fd * v; } }
   t.x = clamp(t.x + t.vx * dt, L + 20, R - 20); t.y = clamp(t.y + t.vy * dt, ...K.strip);
   t.a += (-Math.PI / 2 + clamp(t.vx / 260, -1, 1) * .42 - t.a) * Math.min(1, dt * 9);
-  t.hyd = HYDRANTS.some(([x, y]) => Math.hypot(t.x - x, t.y - y) < 56); t.filling = t.hyd && !t.jet && s.water < 100; // spraying and filling never happen together
+  t.hyd = HYDRANTS.some(([x, y]) => Math.hypot(t.x - x, t.y - y) < 56); t.filling = t.hyd && !t.fly && s.water < 100; // spraying and filling never happen together
   if (t.filling) s.water = Math.min(100, s.water + K.refill * dt);
 }
 
@@ -202,10 +202,11 @@ function flow(s, u, side) {
 }
 function jet(s, dt, aim) {
   const t = s.truck, U = s.up; t.jam = Math.max(0, t.jam - dt); if (s.water >= 15) t.dry = false; // an empty tank needs some pressure back before it sprays
-  if (!aim || s.water <= 0 || t.dry || t.jam > 0) { t.jet = t.tr = null; return; }
+  if (!aim || s.water <= 0 || t.dry || t.jam > 0) { t.jet = t.tr = null; t.fly = 0; return; }
   s.water = Math.max(0, s.water - K.drain * (U.twin ? 1.25 : 1) * dt); if (!s.water) { t.dry = true; s.ev.push({ k: 'empty' }); }
   const g = snap(s, aim); (t.tr = t.tr || []).push({ x: g.x, y: g.y, t: s.t }); if (t.tr.length > 40) t.tr.shift();
   const e = flow(s, 1, 0), d = dist(e, t) || 1, ux = (e.x - t.x) / d, uy = (e.y - t.y) / d;
+  if (t.fly < 1 && (t.fly += K.jetV / d * dt) < 1) return; // fly: how much of the way the front of the water has covered. It touches nothing until it lands
   const rad = U.wide ? 54 : K.jetR, soft = U.wide ? .35 : 1, ends = U.twin ? [flow(s, 1, -1), flow(s, 1, 1)] : [e], hops = []; let calm = 0;
   ends.forEach((c, i) => {
     calm += soak(s, dt, c, ux, uy, rad, (U.wide ? .85 : 1) * (U.straight ? 1.35 : 1), soft, U.straight ? d : 0);

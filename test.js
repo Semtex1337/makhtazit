@@ -55,6 +55,10 @@ else if (!process.argv[2]) { // one process per bot, all at once
     out.push(`${s.phase}@${s.t | 0} r${s.round} t${s.trust | 0} ${s.caught}/${s.total} ${s.stars ?? ''}`);
   }
   console.log(b.padEnd(8), out.join(' | '));
+  if (b === 'idle') { // water has to get there: nothing at the target right away, wet within half a second, and the same again after letting go
+    const s = S.create(1, { first: true }), f = s.fires[0], on = n => { for (let i = 0; i < n; i++) S.step(s, 1 / 60, { aim: f }); }; s.water = 100;
+    for (let k = 0; k < 2; k++) { const h = f.hp; on(4); assert(f.hp >= h && !s.truck.jet && s.truck.fly > 0, 'the stream flies first'); on(26); assert(f.hp < h && s.truck.jet, 'then it lands'); S.step(s, 1 / 60, {}); assert(!s.truck.fly && !s.truck.jet, 'letting go stops it'); }
+  }
   if (b === 'first') assert(night.spots >= 10, `the grenade lesson found a spot in ${night.spots} of 12 nights`);
   const wins = out.filter(r => r.startsWith('won')).length; assert(want[b](wins), `${b}: ${wins} wins of 12`);
 }

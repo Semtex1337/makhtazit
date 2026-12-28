@@ -84,7 +84,7 @@ function draw() {
   for (const f of s.fires) { oval(f.x, f.y + 3, 17, '#0007'); list.push([f.y, () => Art.fire(g, f.x, f.y, f.hp, now)]); if (Math.random() < .22) part({ x: f.x, y: f.y - 24, vx: 5, vy: -26, r: 5, gr: 9, life: 2.2, col: '#2a2530', a: .3 }); }
   for (const [x, y] of Sim.HYDRANTS) list.push([y - 6, () => Art.put(g, hyd(), x + (x > 240 ? 22 : -20), y - 6)]);
   const t = s.truck; g.save(); g.translate(t.x + 4, t.y + 5); g.rotate(t.a); g.fillStyle = '#0007'; g.beginPath(); g.roundRect(-34, -17, 68, 34, 6); g.fill(); g.restore();
-  if (t.jet) t.ja = Math.atan2(t.jet.y - t.y, t.jet.x - t.x); const ja = t.ja ?? t.a;
+  if (t.jet) t.ja = Math.atan2(t.jet.y - t.y, t.jet.x - t.x); else if (spraying()) { const p = Sim.snap(s, aim), a = t.ja ?? t.a, d = Math.atan2(p.y - t.y, p.x - t.x) - a; t.ja = a + Math.atan2(Math.sin(d), Math.cos(d)) * .25; } const ja = t.ja ?? t.a;
   list.push([t.y + 10, () => { Art.stack(g, Art.truck(), t.x, t.y, t.a); const px = t.x + Math.cos(t.a) * 4, py = t.y + Math.sin(t.a) * 4 - 22; Art.stack(g, Art.turret(), px, py, ja); Art.limb(g, '#aab4c9', 3, px, py - 5, px + Math.cos(ja) * 15, py - 7 + Math.sin(ja) * 15); const b = calmFx || Math.sin(now * 8) > 0, lx = t.x + Math.cos(t.a) * 20, ly = t.y + Math.sin(t.a) * 20 - 20; for (const k of [-1, 1]) Art.dot(g, (k > 0) === b ? '#7fb4ff' : '#1b3f9b', lx - Math.sin(t.a) * 8 * k, ly + Math.cos(t.a) * 8 * k, 3); }]);
   if (s.amb) { const a = s.amb; list.push([a.y + 10, () => { oval(a.x + 3, a.y + 6, 18, '#0007', 1.3); Art.stack(g, Art.amb(), a.x, a.y, Math.PI / 2); const b = Math.sin(now * 9) > 0; for (const k of [-1, 1]) Art.dot(g, (k > 0) === b ? '#ff8d85' : '#a81d1a', a.x + k * 7, a.y - 5, 3); }]); }
   if (s.horses) { const h = s.horses; for (const k of [-1, 0, 1]) { const x = h.x - Math.sin(h.a) * 24 * k, y = h.y + Math.cos(h.a) * 24 * k + Math.abs(k) * 6; oval(x, y, 17, '#0006'); list.push([y, () => Art.put(g, horse(Math.floor(now * 12 + k) & 3), x, y - Math.abs(Math.sin(now * 14 + k)) * 3, Math.cos(h.a) < 0)]); } }
@@ -114,15 +114,16 @@ function spotlight(l) { // everything goes dark except the thing the lesson is a
 function puff(p) { const u = p.t / p.life; g.globalAlpha = p.a * (1 - u); Art.dot(g, p.col, p.x, p.y - (p.z || 0), p.r + (p.gr || 0) * p.t); g.globalAlpha = 1; }
 // one stream from the nozzle to each landing point, then a hop from there to the next angry person
 function water() {
-  const t = s.truck, j = t.jet; if (!j) return; const wide = s.up.wide, lw = wide ? 1.7 : s.up.twin ? .8 : 1;
+  const t = s.truck, j = t.jet, f = Math.min(1, t.fly); if (!f || !t.tr) return; const wide = s.up.wide, lw = wide ? 1.7 : s.up.twin ? .8 : 1;
   const line = (P, k) => { g.lineCap = g.lineJoin = 'round'; for (const [w, c] of [[13, '#8fd6ff30'], [7.5, wide ? '#a9e0ff80' : '#a9e0ffb0'], [3.4, wide ? '#ffffffa0' : '#ffffff']]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (w < 5) { g.setLineDash([22, 7]); g.lineDashOffset = -now * 420; } g.stroke(); g.setLineDash([]); } };
   const splash = (x, y, a, rad, n) => { for (let i = 0; i < n; i++) { const v = Math.random(), b = a + (Math.random() - .5) * 2.2; part({ x: x + (Math.random() - .5) * rad * .8, y: y + (Math.random() - .5) * rad * .5, vx: Math.cos(b) * 70 * v, vy: Math.sin(b) * 46 * v, z: 2, vz: 60 + 60 * v, r: 1.4 + v * 1.6, life: .5, col: '#e4f6ff', a: .95 }); } };
-  j.ends.forEach((e, i) => {
-    const side = j.ends.length > 1 ? i * 2 - 1 : 0, a = Math.atan2(e.y - t.y, e.x - t.x), x = t.x + Math.cos(t.a) * 4 + Math.cos(a) * 16, y = t.y + Math.sin(t.a) * 4 - 29 + Math.sin(a) * 16; d = Math.hypot(e.x - x, e.y - y), P = [[x, y]]; if (t.tr) for (let n = 1; n <= 18; n++) { const u = n / 18, q = Sim.flow(s, u, side), v = 1 - u; P.push([q.x + (x - t.x) * v, q.y + (y - t.y) * v - Math.sin(u * Math.PI) * (12 + d * .05)]); } line(P, lw); splash(e.x, e.y, a, j.r, 4);
+  const ends = j ? j.ends : s.up.twin ? [Sim.flow(s, 1, -1), Sim.flow(s, 1, 1)] : [Sim.flow(s, 1, 0)];
+  ends.forEach((e, i) => {
+    const side = ends.length > 1 ? i * 2 - 1 : 0, a = Math.atan2(e.y - t.y, e.x - t.x), x = t.x + Math.cos(t.a) * 4 + Math.cos(a) * 16, y = t.y + Math.sin(t.a) * 4 - 29 + Math.sin(a) * 16; d = Math.hypot(e.x - x, e.y - y), P = [[x, y]]; for (let n = 1; n <= 18; n++) { const u = n / 18 * f, q = Sim.flow(s, u, side), v = 1 - u; P.push([q.x + (x - t.x) * v, q.y + (y - t.y) * v - Math.sin(u * Math.PI) * (12 + d * .05)]); } line(P, lw); if (!j) return splash(...P[18], a, 14, 2); splash(e.x, e.y, a, j.r, 4);
     if (Math.random() < .5) part({ x: e.x, y: e.y - 6, vx: Math.cos(a) * 22, vy: Math.sin(a) * 16 - 8, r: j.r * .27, gr: 26, life: .6, col: '#d9f1ff', a: .22 });
     if (Math.random() < .2) { wet.push({ x: e.x + (Math.random() - .5) * j.r * 1.3, y: e.y + (Math.random() - .5) * j.r, r: 11 + Math.random() * 14, t: 0 }); if (wet.length > 130) wet.shift(); }
   });
-  for (const h of j.hops) { line(Array.from({ length: 9 }, (_, n) => { const u = n / 8; return [h.fx + (h.x - h.fx) * u, h.fy + (h.y - h.fy) * u - Math.sin(u * Math.PI) * 26]; }), .6); splash(h.x, h.y, Math.atan2(h.y - h.fy, h.x - h.fx), 24, 2); }
+  if (j) for (const h of j.hops) { line(Array.from({ length: 9 }, (_, n) => { const u = n / 8; return [h.fx + (h.x - h.fx) * u, h.fy + (h.y - h.fy) * u - Math.sin(u * Math.PI) * 26]; }), .6); splash(h.x, h.y, Math.atan2(h.y - h.fy, h.x - h.fx), 24, 2); }
 }
 // fireworks aimed at the truck: the landing ring closes as the rocket arrives
 const arc = f => [f.x + (f.tx - f.x) * f.t, f.y + (f.ty - f.y) * f.t - Math.sin(f.t * Math.PI) * 60];
@@ -169,6 +170,7 @@ function bubble(p) {
 function reticle() { // where the water will go. It stays put between touches
   const a = Sim.snap(s, aim), on = s.truck.jet, c = a.lock ? '#ffcb1f' : '#fff'; g.globalAlpha = on ? 1 : .75;
   if (!on) ring(a.x, a.y, s.up.wide ? 54 : K.jetR, c, 2.5, [7, 7]);
+  if (spray && wait > 0) { g.strokeStyle = '#8fd6ff'; g.lineWidth = 5; g.beginPath(); g.ellipse(a.x, a.y, 38, 38 * .85, 0, -Math.PI / 2, TAU * (1 - wait / READY) - Math.PI / 2); g.stroke(); } // pressure building up
   g.strokeStyle = '#17131f'; for (const [w, k] of [[5, '#17131f'], [2.4, c]]) { g.lineWidth = w; g.strokeStyle = k; g.lineCap = 'round'; g.beginPath(); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(a.x + x * 5, a.y + y * 5); g.lineTo(a.x + x * 12, a.y + y * 12); } g.stroke(); } g.globalAlpha = 1;
 }
 function lane(a) { // the lane the ambulance needs, with whoever refuses to move marked in red
@@ -224,7 +226,7 @@ function play(hot) {
     if (i === 8 && Math.random() < .15 + hot) for (const [d, t] of [[0, .16], [2, .16], [4, .7]]) horn(at + d * BEAT, t, .12); // tu tu tuuu
   }
 }
-function mix() { if (!AC) return; const n = AC.currentTime, on = mode === 'play' && !paused, hot = s.people.reduce((a, p) => a + p.h, 0) / (s.people.length || 1), live = on && s.phase === 'play' && !lesson.frozen(); band.gain.setTargetAtTime(live ? .4 + hot * .45 : 0, n, live ? .15 : .04); if (live) play(hot); hiss.gain.setTargetAtTime(on && s.truck.jet ? .2 : 0, n, .05); crowdN.gain.setTargetAtTime(on ? .1 + hot * .5 : 0, n, .2); siren.gain.setTargetAtTime(on && s.amb ? .035 : 0, n, .1); siren.o.frequency.setTargetAtTime(now * 1.4 % 1 < .5 ? 760 : 560, n, .02); }
+function mix() { if (!AC) return; const n = AC.currentTime, on = mode === 'play' && !paused, hot = s.people.reduce((a, p) => a + p.h, 0) / (s.people.length || 1), live = on && s.phase === 'play' && !lesson.frozen(); band.gain.setTargetAtTime(live ? .4 + hot * .45 : 0, n, live ? .15 : .04); if (live) play(hot); hiss.gain.setTargetAtTime(on && s.truck.fly ? .2 : 0, n, .05); crowdN.gain.setTargetAtTime(on ? .1 + hot * .5 : 0, n, .2); siren.gain.setTargetAtTime(on && s.amb ? .035 : 0, n, .1); siren.o.frequency.setTargetAtTime(now * 1.4 % 1 < .5 ? 760 : 560, n, .02); }
 
 // ---------- messages: the street teaches first, one short line second
 let sayT; const say = (t, ms = 5200) => { if (mode !== 'play' || s.phase !== 'play') return; const e = $('#say'); e.textContent = t; e.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => e.classList.remove('on'), ms); };
@@ -362,7 +364,7 @@ const steer = e => { to = toWorld(e.clientX, e.clientY - (e.pointerType === 'tou
 cv.addEventListener('pointerdown', e => {
   if (mode !== 'play' || s.phase !== 'play' || e.button > 0) return; audio(); if (arm) return fireCard(arm, toWorld(e.clientX, e.clientY));
   const fz = lesson.frozen(), p = (!fz || lesson.frozen('cuffs')) && hit(e.clientX, e.clientY, mouse(e)); lesson.busy();
-  if (mouse(e) && !p) { point(e); jid = e.pointerId; spray = true; lesson.act('pad'); try { cv.setPointerCapture(jid); } catch {} return; }
+  if (mouse(e) && !p) { point(e); jid = e.pointerId; spray = true; wait = 0; lesson.act('pad'); try { cv.setPointerCapture(jid); } catch {} return; }
   if (fz && !p && !lesson.act('road')) { if (lesson.frozen('road')) driveId = e.pointerId; return; }
   if (p) { if (!Sim.arrest(s, p)) say('כל היחידות עסוקות. סבלנות', 1600); else if (lesson.act('cuffs') && Sim.guard(s, p)) once('wait', 'היחידה תחכה לידו. קררו במים את מי שמגן עליו'); return; }
   driveId = e.pointerId; steer(e); try { cv.setPointerCapture(e.pointerId); } catch {}
@@ -372,11 +374,11 @@ cv.addEventListener('pointermove', e => {
   if (e.pointerId === driveId) { lesson.busy(); if (!lesson.frozen() || (lesson.frozen('road') && lesson.act('road'))) steer(e); } else if (arm && mode === 'play') ghost = { k: arm, ...toWorld(e.clientX, e.clientY) };
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
-// The pad is a trackpad for the water spot: touching it sprays where you last aimed, dragging moves the spot, letting go leaves it there.
-const J = $('#joy'), knob = J.firstElementChild, GAIN = 2.6; let jid = null, jp = null; // GAIN: road pixels per thumb pixel
+// The pad is a trackpad for the water spot: touching it sprays where you last aimed after a moment to aim (READY), dragging moves the spot, letting go leaves it there.
+const J = $('#joy'), knob = J.firstElementChild, GAIN = 2.6, READY = .3; let jid = null, jp = null, wait = 0; // GAIN: road pixels per thumb pixel. READY: seconds. A mouse aims before it clicks, so it has none
 const nudge = (dx, dy) => { aim = { x: Sim.clamp(aim.x + dx, L, R), y: Sim.clamp(aim.y + dy, ...K.reach) }; };
 const showKnob = () => { const x = (aim.x - 240) / 174, y = (aim.y - 250) / 205, m = J.offsetWidth * .3 / Math.max(1, Math.hypot(x, y)); knob.style.transform = `translate(${x * m}px,${y * m}px)`; };
-J.addEventListener('pointerdown', e => { if (mode !== 'play' || s.phase !== 'play') return; audio(); jid = e.pointerId; jp = [e.clientX, e.clientY]; lesson.busy(); lesson.act('pad'); spray = true; try { J.setPointerCapture(jid); } catch {} });
+J.addEventListener('pointerdown', e => { if (mode !== 'play' || s.phase !== 'play') return; audio(); jid = e.pointerId; jp = [e.clientX, e.clientY]; lesson.busy(); lesson.act('pad'); spray = true; wait = READY; try { J.setPointerCapture(jid); } catch {} });
 J.addEventListener('pointermove', e => { if (e.pointerId !== jid) return; lesson.busy(); if (lesson.frozen('pad')) lesson.act('pad'); if (!lesson.frozen()) spray = true; nudge((e.clientX - jp[0]) * GAIN / view.sc, (e.clientY - jp[1]) * GAIN / view.sc); jp = [e.clientX, e.clientY]; });
 for (const el of [cv, J]) for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { if (e.pointerId === driveId) driveId = null; if (e.pointerId === jid) { jid = null; spray = false; } });
 addEventListener('keydown', e => { keys[e.code] = 1; if (mode !== 'play' || paused) return; if (!e.repeat && (DIR[e.code] || e.code === 'Space')) lesson.act(DIR[e.code] ? 'road' : 'pad'); const n = +e.key; if (s.phase === 'clear') { if (n >= 1 && n <= 3 && !$('#pick').classList.contains('hide')) choose(s.offer[n - 1]); return; } if (n >= 1 && n <= 5) pick(CARDS[n - 1][0]); if (e.code === 'Escape') drop(); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
@@ -391,6 +393,7 @@ const buzz = p => { if (opt.buzz && navigator.vibrate) navigator.vibrate(p); };
 const paint0 = () => paint($('#start')), box = $('#set');
 $('#sound').checked = opt.sound; $('#sound').onchange = e => { audio(); setOpt({ sound: e.target.checked }); beep(660, .1, 'triangle', .2); };
 $('#buzz').checked = opt.buzz && !!navigator.vibrate; $('#buzz').disabled = !navigator.vibrate; $('#nobuzz').classList.toggle('hide', !!navigator.vibrate); $('#buzz').onchange = e => { setOpt({ buzz: e.target.checked }); buzz(60); };
+$('#joyl').checked = hands.toggle('joyl', !!opt.joyl); $('#joyl').onchange = e => { hands.toggle('joyl', e.target.checked); setOpt({ joyl: e.target.checked }); };
 box.querySelectorAll('[name=side]').forEach(r => r.onchange = () => { Art.side = r.value; setOpt({ side: r.value }); paint0(); draw(); });
 document.querySelectorAll('.gear').forEach(b => b.onclick = () => { drop(); driveId = to = null; box.querySelector(`[value=${Art.side}]`).checked = true; box.showModal(); rest(); });
 $('#setok').onclick = () => box.close(); box.onclose = () => rest(); box.onclick = e => { if (e.target === box) { const r = box.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close(); } };
@@ -420,7 +423,7 @@ function tick(dt) {
   if (mode === 'play' && !paused) { const v = lesson.tick(dt); if (keys.Space || Object.keys(DIR).some(k => keys[k])) lesson.busy(); lesson.pointer(now); if (!v) { showKnob(); return; } dt *= v; }
   let kx = 0, ky = 0; for (const k in DIR) if (keys[k]) { kx += DIR[k][0]; ky += DIR[k][1]; }
   if (driveId === null && (kx || ky || rolling)) { to = { x: s.truck.x + kx * 60, y: s.truck.y + ky * 60 }; rolling = !!(kx || ky); } // keys drive to a point just ahead, and to where the truck is once they are up
-  const on = spraying(); if (mode === 'play') showKnob();
+  wait -= dt; const on = keys.Space || (spray && wait <= 0); if (mode === 'play') showKnob();
   const inp = mode === 'play' ? { to, aim: on ? aim : null } : {}; if (acc + dt >= 1 / 60 && driveId === null) to = null;
   acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; if (mode === 'menu' && (s.t > 40 || s.phase !== 'play')) s = Sim.create(Date.now() & 0xffff); Sim.step(s, 1 / 60, inp); }
   events(); shake = Math.max(0, shake - dt * 22); flash = Math.max(0, flash - dt * 4);
