@@ -352,18 +352,25 @@ for (const k in card) {
   el.addEventListener('pointercancel', drop);
   el.addEventListener('click', e => { if (!e.detail && mode === 'play') pick(k); }); // keyboard activation
 }
-// Pressing the road drives there; pressing an instigator sends the police to arrest them.
-function hit(x, y) { let best = null, bd = 34; for (const p of s.people) if (p.ag && p.seen && p.st !== 'held') for (const q of [bubbleAt(p), { x: p.x, y: p.y - 12 }]) { const d = Math.hypot(view.ox + q.x * view.sc - x, view.oy + q.y * view.sc - y); if (d < bd) { bd = d; best = p; } } return best; }
+// Touch: pressing the road drives there, the yellow pad aims the water, pressing an instigator sends the police.
+// Computer: WASD drives, the mouse aims and its button sprays, and only an instigator who is ready for handcuffs is a button.
+const hands = document.body.classList; hands.toggle('touch', matchMedia('(pointer:coarse)').matches);
+addEventListener('pointerdown', e => hands.toggle('touch', e.pointerType !== 'mouse'), true); // a laptop with a touch screen can switch hands
+const mouse = e => e.pointerType === 'mouse', point = e => { aim = toWorld(e.clientX, e.clientY); nudge(0, 0); };
+function hit(x, y, cuffs) { let best = null, bd = 34; for (const p of s.people) if (p.ag && p.seen && p.st !== 'held' && !(cuffs && (Sim.guard(s, p) || s.squads.some(q => q.tg === p.id)))) for (const q of [bubbleAt(p), { x: p.x, y: p.y - 12 }]) { const d = Math.hypot(view.ox + q.x * view.sc - x, view.oy + q.y * view.sc - y); if (d < bd) { bd = d; best = p; } } return best; }
 const steer = e => { to = toWorld(e.clientX, e.clientY - (e.pointerType === 'touch' ? 40 : 0)); };
 cv.addEventListener('pointerdown', e => {
   if (mode !== 'play' || s.phase !== 'play' || e.button > 0) return; audio(); if (arm) return fireCard(arm, toWorld(e.clientX, e.clientY));
-  const fz = lesson.frozen(), p = (!fz || lesson.frozen('cuffs')) && hit(e.clientX, e.clientY); lesson.busy();
+  const fz = lesson.frozen(), p = (!fz || lesson.frozen('cuffs')) && hit(e.clientX, e.clientY, mouse(e)); lesson.busy();
+  if (mouse(e) && !p) { point(e); jid = e.pointerId; spray = true; lesson.act('pad'); try { cv.setPointerCapture(jid); } catch {} return; }
   if (fz && !p && !lesson.act('road')) { if (lesson.frozen('road')) driveId = e.pointerId; return; }
   if (p) { if (!Sim.arrest(s, p)) say('כל היחידות עסוקות. סבלנות', 1600); else if (lesson.act('cuffs') && Sim.guard(s, p)) once('wait', 'היחידה תחכה לידו. קררו במים את מי שמגן עליו'); return; }
   driveId = e.pointerId; steer(e); try { cv.setPointerCapture(e.pointerId); } catch {}
 });
-cv.addEventListener('pointermove', e => { if (e.pointerId === driveId) { lesson.busy(); if (!lesson.frozen() || (lesson.frozen('road') && lesson.act('road'))) steer(e); } else if (arm && mode === 'play') ghost = { k: arm, ...toWorld(e.clientX, e.clientY) }; });
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, e => { if (e.pointerId === driveId) driveId = null; });
+cv.addEventListener('pointermove', e => {
+  if (mouse(e) && mode === 'play') { point(e); if (e.pointerId === jid) { lesson.busy(); if (lesson.frozen('pad')) lesson.act('pad'); } cv.style.cursor = !arm && hit(e.clientX, e.clientY, true) ? 'pointer' : ''; }
+  if (e.pointerId === driveId) { lesson.busy(); if (!lesson.frozen() || (lesson.frozen('road') && lesson.act('road'))) steer(e); } else if (arm && mode === 'play') ghost = { k: arm, ...toWorld(e.clientX, e.clientY) };
+});
 cv.addEventListener('contextmenu', e => e.preventDefault());
 // The pad is a trackpad for the water spot: touching it sprays where you last aimed, dragging moves the spot, letting go leaves it there.
 const J = $('#joy'), knob = J.firstElementChild, GAIN = 2.6; let jid = null, jp = null; // GAIN: road pixels per thumb pixel
@@ -371,8 +378,8 @@ const nudge = (dx, dy) => { aim = { x: Sim.clamp(aim.x + dx, L, R), y: Sim.clamp
 const showKnob = () => { const x = (aim.x - 240) / 174, y = (aim.y - 250) / 205, m = J.offsetWidth * .3 / Math.max(1, Math.hypot(x, y)); knob.style.transform = `translate(${x * m}px,${y * m}px)`; };
 J.addEventListener('pointerdown', e => { if (mode !== 'play' || s.phase !== 'play') return; audio(); jid = e.pointerId; jp = [e.clientX, e.clientY]; lesson.busy(); lesson.act('pad'); spray = true; try { J.setPointerCapture(jid); } catch {} });
 J.addEventListener('pointermove', e => { if (e.pointerId !== jid) return; lesson.busy(); if (lesson.frozen('pad')) lesson.act('pad'); if (!lesson.frozen()) spray = true; nudge((e.clientX - jp[0]) * GAIN / view.sc, (e.clientY - jp[1]) * GAIN / view.sc); jp = [e.clientX, e.clientY]; });
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) J.addEventListener(n, e => { if (e.pointerId === jid) { jid = null; spray = false; } });
-addEventListener('keydown', e => { keys[e.code] = 1; if (mode !== 'play') return; const n = +e.key; if (s.phase === 'clear') { if (n >= 1 && n <= 3 && !$('#pick').classList.contains('hide')) choose(s.offer[n - 1]); return; } if (n >= 1 && n <= 5) pick(CARDS[n - 1][0]); if (e.code === 'Escape') drop(); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+for (const el of [cv, J]) for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { if (e.pointerId === driveId) driveId = null; if (e.pointerId === jid) { jid = null; spray = false; } });
+addEventListener('keydown', e => { keys[e.code] = 1; if (mode !== 'play' || paused) return; if (!e.repeat && (DIR[e.code] || e.code === 'Space')) lesson.act(DIR[e.code] ? 'road' : 'pad'); const n = +e.key; if (s.phase === 'clear') { if (n >= 1 && n <= 3 && !$('#pick').classList.contains('hide')) choose(s.offer[n - 1]); return; } if (n >= 1 && n <= 5) pick(CARDS[n - 1][0]); if (e.code === 'Escape') drop(); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { keys = {}; driveId = null; });
 const rest = () => { paused = document.hidden || $('#set').open; mix(); }; // also silences the crowd and the siren
 document.addEventListener('visibilitychange', rest);
@@ -388,7 +395,7 @@ box.querySelectorAll('[name=side]').forEach(r => r.onchange = () => { Art.side =
 document.querySelectorAll('.gear').forEach(b => b.onclick = () => { drop(); driveId = to = null; box.querySelector(`[value=${Art.side}]`).checked = true; box.showModal(); rest(); });
 $('#setok').onclick = () => box.close(); box.onclose = () => rest(); box.onclick = e => { if (e.target === box) { const r = box.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close(); } };
 function begin() { audio(); if (AC) AC.resume(); s = Sim.create(Date.now() & 0xffff, lesson.begin()); mode = 'play'; hud.c = hud.q = hud.n = undefined; hud.t = -9; parts = []; pops = []; cars = []; told = {}; to = driveId = jid = null; spray = false; aim = { x: 240, y: 300 }; wet = []; for (const q of ['#start', '#end', '#pick']) $(q).classList.add('hide'); $('#hud').classList.remove('hide'); $('#deck').classList.remove('hide'); resize(); }
-$('#go').onclick = $('#again').onclick = begin;
+$('#go').onclick = $('#again').onclick = begin; $('#redo').onclick = () => { lesson.reset(); begin(); };
 
 // ---------- loop
 function hud() {
@@ -407,11 +414,12 @@ function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; if (paused) return; now += dt; tick(dt); draw();
   if ((hudT -= dt) < 0) { hudT = .08; if (mode !== 'menu') hud(); mix(); }
 }
-const DIR = { KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0], KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], Space: [0, 0] };
-const spraying = () => spray || Object.keys(DIR).some(k => keys[k]);
+const DIR = { KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0], KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1] }; let rolling = false;
+const spraying = () => spray || !!keys.Space; // space sprays too, for trackpads
 function tick(dt) {
-  if (mode === 'play' && !paused) { const v = lesson.tick(dt), kb = Object.keys(DIR).some(k => keys[k]); if (kb) { lesson.busy(); if (lesson.frozen('pad')) lesson.act('pad'); } lesson.pointer(now); if (!v) { showKnob(); return; } dt *= v; }
-  for (const k in DIR) if (keys[k]) nudge(DIR[k][0] * 330 * dt, DIR[k][1] * 330 * dt); // keyboard: WASD moves the spot and sprays, space only sprays
+  if (mode === 'play' && !paused) { const v = lesson.tick(dt); if (keys.Space || Object.keys(DIR).some(k => keys[k])) lesson.busy(); lesson.pointer(now); if (!v) { showKnob(); return; } dt *= v; }
+  let kx = 0, ky = 0; for (const k in DIR) if (keys[k]) { kx += DIR[k][0]; ky += DIR[k][1]; }
+  if (driveId === null && (kx || ky || rolling)) { to = { x: s.truck.x + kx * 60, y: s.truck.y + ky * 60 }; rolling = !!(kx || ky); } // keys drive to a point just ahead, and to where the truck is once they are up
   const on = spraying(); if (mode === 'play') showKnob();
   const inp = mode === 'play' ? { to, aim: on ? aim : null } : {}; if (acc + dt >= 1 / 60 && driveId === null) to = null;
   acc += dt; while (acc >= 1 / 60) { acc -= 1 / 60; if (mode === 'menu' && (s.t > 40 || s.phase !== 'play')) s = Sim.create(Date.now() & 0xffff); Sim.step(s, 1 / 60, inp); }
