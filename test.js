@@ -46,6 +46,10 @@ function night(bot, seed, choose = s => s.offer[s.rnd() * s.offer.length | 0], o
 }
 if (typeof module !== 'undefined' && require.main !== module) module.exports = { bots, night };
 else if (!process.argv[2]) { // one process per bot, all at once
+  const read = f => require('fs').readFileSync(__dirname + f, 'utf8'), [, line, src] = read('/game.js').match(/\n(const BAD = \/\^\(\?:(.*)\)\$\/, rude = .*)/), rude = Function(line + 'return rude')();
+  assert(read('/../firestore.rules').includes(`n.matches("${src}")`), 'the rules and the game must block the same names');
+  for (const n of 'יואל השרמוטה|שרמוטה|שרמוווטה|בן זונה|בנזונה|זונה1|ז ו נ ה|הזונות|זין|לך לזין|כוס אמק|כוסאמק|כוסעמק|כוס אוחתק|תזדיין|מזדיינים|מניאק|נאצי|מוות לערבים|מוות לשמאל|FUCK you|f u c k|fuuuck|sh1t|Bitch|nigger|ben zona|Sharmuta|kus emek'.split('|')) assert(rude(n), `${n} got through`);
+  for (const n of 'דק המלך|יואל האיום|חני ושוש|אלחנן|בית שחי שעיר|שר מוטי|מוטי|זיו|זיו ניר|זיו נחום|זיינב|עזדין|עז דינה|אנס|בן זיו|בן זוג|מזון|אמזונה|ביזיון|חיזיון|מאזין|מזין|זינגר|עזוביה|קוסם|כוסברה|קוסטה|מכוסה|כסא מלך|נאצ׳וס|רומניה|תחת אש|חרמון|שוטר מתוסכל|קפלניסט|ביביסט|Assaf|Zain|Nazih|Peacock|Dickson|Arizona|Sussex|Ashton|Reshit|therapist|Yoel 1337'.split('|')) assert(!rude(n), `${n} is a fine name`);
   const { spawn } = require('child_process'); let left = 0;
   for (const b in bots) { left++; spawn(process.execPath, [__filename, b], { stdio: 'inherit' }).on('exit', c => { if (c) process.exitCode = 1; if (!--left) console.log(process.exitCode ? 'FAILED' : 'ok'); }); }
 } else {

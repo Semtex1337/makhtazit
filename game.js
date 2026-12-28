@@ -401,6 +401,8 @@ for (const d of document.querySelectorAll('dialog')) { d.onclose = rest; d.lastE
 // ---------- high scores: Firestore over plain REST, no SDK. One row per name, like an arcade machine, and firestore.rules only lets a row go up
 // ponytail: the browser reports its own score. App Check stops plain scripts, not someone patient with this page's console. If it happens: replay the night on a server
 const DB = { id: 'makhtazit', app: '1:1050303156863:web:df81c035951eed3f26e54a', key: 'AIzaSyAetBF3x5Zi5xMgnXHTiC1rgeSX3ffpRVg', site: '6LelIFMuAAAAAJ3euNwRPh1rvUDNnvT-vlBu7ALb' }; // Firebase project, web app, web API key, reCAPTCHA Enterprise key: all public by design. null: points and no table
+// No swearing: whole words, then pieces that are rude anywhere. Read as typed and again with letters only (ז ו נ ה). The same list is in firestore.rules
+const BAD = /^(?:(.*[^א-תa-z])?[הבל]?(זו+נ(ה|ות)|זי+ן|זיו+(ן|נים)|זובי|[כק]ו+ס(ית)?|חרא|חאר(ה|ות)|שמוק|אונס|סקס|מפגר(ת|ים)?|כושי(ת|ם)?|ניגר|ass|arse|cock|dick|kus|zona|zayin|manyak|fags?|cum|sex|rape|rapist|(bull)?sh[i1]+t(ty|head)?|tits|boobs|nazis?|kys)([^א-תa-z].*)?|.*(שרמו+ט([^י]|$)|שרמו+תה|שרלילה|(ב[ןנ]|בת)זו+נ|בןכלב|[מת]זדי+[ןנ]|זדיי+[ןנ]|זיי+ן|מזיי+נ|זיי+נ[תו]|[כק]ו+ס[אע]ו?י?[מח]|כוסומו|כס[אע]מק|כסאומו|עלה?זובי|מניא[קכ]|מנאיי?[קכ]|קוקסינל|ערבוש|תמצו+ץ|מוצצת|פדופיל|פורנו|ימחשמ|מוו+תל|היטלר|נאצי|fu+c+k|fck|b[i1]+tch|n[i1]+gg(a|er)|cunt|whore|slut|pussy|penis|asshole|bastard|fagg?ot|retard|hitler|porn|dildo|jizz|blowjob|suckm|benzona|sharmo?u+ta|ku+s+(emek|[ie]ma|o+mo|omak)).*)$/, rude = n => [n.toLowerCase(), n.toLowerCase().replace(/[^א-תa-z]/g, '')].some(t => BAD.test(t));
 const board = $('#board'), num = n => n.toLocaleString('he'), note = t => $('#note').textContent = t; let pts = 0, asked = 0; // pts: last night's points, until they are on the table
 const send = async (url, method, body, head) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...head }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(8000) }); if (!r.ok) throw r.status; return r.json(); };
 let pass, till = 0; // App Check: Google vouches that this is a browser on our site. Nothing of it loads before the table opens, and one pass lasts about an hour
@@ -416,14 +418,14 @@ async function rows() {
   const me = ++asked; note('רגע, סופרים...');
   try {
     const got = await ask(':runQuery', 'POST', { structuredQuery: { from: [{ collectionId: 'scores' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 10 } }); if (me !== asked) return;
-    const list = got.filter(r => r.document).map(({ document: d }) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'), n = decodeURIComponent(d.name.split('/').pop()); a.textContent = n; b.textContent = num(+d.fields.score.integerValue); li.append(a, b); li.classList.toggle('me', n === opt.name); return li; });
+    const who = d => decodeURIComponent(d.name.split('/').pop()), list = got.filter(r => r.document && !rude(who(r.document))).map(({ document: d }) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b'), n = who(d); a.textContent = n; b.textContent = num(+d.fields.score.integerValue); li.append(a, b); li.classList.toggle('me', n === opt.name); return li; });
     $('#rows').replaceChildren(...list); note(list.length ? '' : 'עוד אין פה אף אחד. הזדמנות.');
   } catch (e) { if (me === asked) note(sorry(e, 'הטבלה לא עונה כרגע. נסו שוב עוד מעט')); }
 }
 function openBoard() { $('#put').classList.toggle('hide', !pts); $('#put p').innerHTML = `עשיתם <b>${num(pts)}</b> נקודות. השם יופיע לכולם`; $('#name').value = opt.name || ''; $('#rows').replaceChildren(); board.showModal(); rest(); rows(); }
 $('#top').onclick = $('#pts').onclick = () => { if (DB) openBoard(); }; $('#top').classList.toggle('hide', !DB);
 $('#put').onsubmit = async e => {
-  e.preventDefault(); const go = $('#put button'), n = $('#name').value.trim().replace(/ +/g, ' '); if (go.disabled) return; go.disabled = true;
+  e.preventDefault(); const go = $('#put button'), n = $('#name').value.trim().replace(/ +/g, ' '); if (go.disabled) return; if (rude(n)) return note('השם הזה לא עובר ליד סבתא. בחרו שם אחר'); go.disabled = true;
   try { await ask('/scores/' + encodeURIComponent(n), 'PATCH', { fields: { score: { integerValue: pts } } }); pts = 0; setOpt({ name: n }); $('#put').classList.add('hide'); rows(); }
   catch (e) { asked++; note(e === 403 ? `השם ${n} כבר בטבלה, עם ניקוד לפחות כזה. שברו אותו או בחרו שם אחר` : sorry(e, 'לא הצלחנו לרשום אתכם. נסו שוב עוד מעט')); }
   go.disabled = false;
